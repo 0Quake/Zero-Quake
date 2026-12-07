@@ -68,7 +68,7 @@
     "prettier": "^3.10.1"
   },
   "dependencies": {
-    "@turf/turf": "^7.4.0",
+    "@turf/turf": "^7.5.1",
     "electron-store": "^12.0.0",
     "eventsource": "^5.1.5",
     "jsdom": "^31.0.1",
