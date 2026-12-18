@@ -2,7 +2,6 @@
 
 ![](https://img.shields.io/github/downloads/0quake/Zero-Quake/total)
 ![](https://img.shields.io/github/v/release/0Quake/Zero-Quake)
-![](https://img.shields.io/github/license/0quake/Zero-Quake)
 
 ## ご注意
 
