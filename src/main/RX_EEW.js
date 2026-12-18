@@ -152,8 +152,10 @@ function Connect_AXIS() {
                 reportDateTime: newDate2(data.message?.Head?.ReportDateTime),
                 OriginTime: OriginTimeTmp,
                 epiCenter: EarthquakeElm?.Hypocenter?.Area?.Name,
-                M: Number(EarthquakeElm?.Magnitude?.[0]?.valueOf_) || null,
-                maxI: NormalizeShindo(IntensityElm?.Observation?.MaxInt),
+                M: (EarthquakeElm?.Magnitude?.[0]?.valueOf_ != null && EarthquakeElm?.Magnitude?.[0]?.valueOf_ !== "")
+                  ? Number(EarthquakeElm.Magnitude[0].valueOf_)
+                  : undefined,
+                maxI: IntensityElm?.Observation?.MaxInt != null ? NormalizeShindo(IntensityElm.Observation.MaxInt) : undefined,
                 cancel: data.message?.Head?.InfoType == "取消",
                 DetailURL: [],
                 headline: data.message?.Head?.Headline?.Text,

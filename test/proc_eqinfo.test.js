@@ -359,5 +359,39 @@ describe("PROC_EQInfo.js - Unit Tests", () => {
 
       setWorkerWindow(null);
     });
+
+    it("should preserve DetailURL of the first non-EEW report arriving after an EEW", async () => {
+      const { MargeEQInfo, EQInfoData } = await import("../src/main/PROC_EQInfo.js");
+      const eventId = "20261219999991";
+      const now = Date.now();
+
+      MargeEQInfo([{
+        eventId,
+        category: "EEW",
+        status: "通常",
+        reportDateTime: new Date(now - 20000),
+        OriginTime: new Date(now - 25000),
+        epiCenter: "千葉県北西部",
+        M: 5.0,
+        maxI: "4",
+        DetailURL: [],
+        cancel: false,
+      }], 1);
+      assert.equal(EQInfoData[eventId].EEW, true);
+
+      const xmlUrl = "https://www.data.jma.go.jp/developer/xml/data/test_vxse51.xml";
+      MargeEQInfo([{
+        eventId,
+        category: "震度速報",
+        status: "通常",
+        reportDateTime: new Date(now - 10000),
+        maxI: "4",
+        DetailURL: [xmlUrl],
+        cancel: false,
+      }], 2);
+
+      assert.equal(EQInfoData[eventId].EEW, false);
+      assert.deepEqual(EQInfoData[eventId].DetailURL, [xmlUrl]);
+    });
   });
 });

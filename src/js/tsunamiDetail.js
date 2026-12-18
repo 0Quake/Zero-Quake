@@ -15,8 +15,10 @@ function tsunamiUpdate(dataTmp) {
   document.getElementById("revocation").style.display = "none";
   document.getElementById("no-data").style.display = "none";
 
-  if (dataTmp.revocation) {
-    document.getElementById("revocation").style.display = "block";
+  var revElm = document.getElementById("revocation");
+  if (dataTmp.revocation || dataTmp.cancelled || dataTmp.Torikeshi) {
+    revElm.textContent = dataTmp.Torikeshi ? "津波情報は取り消されました。" : "津波情報は解除されました。";
+    revElm.style.display = "block";
   } else if (!Array.isArray(dataTmp.areas) || dataTmp.areas.length == 0) {
     document.getElementById("no-data").style.display = "table-row";
   }

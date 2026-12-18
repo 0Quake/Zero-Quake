@@ -28,49 +28,69 @@ export function resetEarlyEstData() {
   EarlyEst_Data = [];
 }
 
+function parseEBIArrivalTime(timeStr, baseDate) {
+  if (!/^\d{6}$/.test(timeStr)) return null;
+  var hh = Number(timeStr.substring(0, 2));
+  var mm = Number(timeStr.substring(2, 4));
+  var ss = Number(timeStr.substring(4, 6));
+  if (hh > 23 || mm > 59 || ss > 59) return null;
+
+  var ref = baseDate || new Date(Date.now() - Replay);
+  var d = new Date(ref.getFullYear(), ref.getMonth(), ref.getDate(), hh, mm, ss);
+  var diff = d.getTime() - ref.getTime();
+  if (diff < -12 * 3600 * 1000) d.setDate(d.getDate() + 1);
+  else if (diff > 12 * 3600 * 1000) d.setDate(d.getDate() - 1);
+  return d;
+}
+
+function parseEBIWarnZones(telegram, baseDate) {
+  var EBIData = [];
+  var EBIStr = String(telegram || "").split("EBI ")[1];
+  if (!EBIStr) return EBIData;
+
+  EBIStr = EBIStr.split("ECI")[0].split("EII")[0].split(" 9999=")[0].trim();
+  var tokens = EBIStr ? EBIStr.split(/\s+/) : [];
+  if (tokens.length % 4 !== 0) return EBIData;
+
+  for (let i = 0; i < tokens.length; i += 4) {
+    var sectName = EEWSect[tokens[i]];
+    var maxInt = tokens[i + 1].substring(1, 3);
+    var minInt = tokens[i + 1].substring(3, 5);
+    minInt = minInt == "//" ? null : minInt;
+    maxInt = maxInt == "//" ? null : maxInt;
+    if (maxInt == 99) maxInt = minInt;
+
+    var arrivalTime = parseEBIArrivalTime(tokens[i + 2], baseDate);
+    var alertFlg = tokens[i + 3].substring(0, 1) == "1";
+    var arrived = tokens[i + 3].substring(1, 2) == "1";
+
+    EBIData.push({
+      Code: Number(tokens[i]),
+      Name: sectName,
+      Alert: alertFlg,
+      IntTo: NormalizeShindo(maxInt),
+      IntFrom: NormalizeShindo(minInt),
+      ArrivalTime: arrivalTime,
+      Arrived: arrived,
+    });
+  }
+  return EBIData;
+}
+
 export function DetectEEW(type, json) {
   if (!json) return;
   if (type == 1) {
     //ProjectBS
     try {
-      var EBIData = [];
-      var EBIStr = String(json.originalTelegram).split("EBI ")[1];
+      var reportTime = newDate2(json.issue?.time);
+      var EBIData = parseEBIWarnZones(json.originalTelegram, reportTime);
       var codeData = String(json.originalTelegram).split(" ");
-      if (EBIStr) {
-        EBIStr = EBIStr.split("ECI")[0].split("EII")[0].split(" 9999=")[0];
-        EBIStr = EBIStr.split(" ");
-        if (EBIStr.length % 4 == 0) {
-          for (let i = 0; i < EBIStr.length; i += 4) {
-            var sectName = EEWSect[EBIStr[i]];
-            var maxInt = EBIStr[i + 1].substring(1, 3);
-            var minInt = EBIStr[i + 1].substring(3, 5);
-            minInt = minInt == "//" ? null : NormalizeShindo(minInt);
-            maxInt = maxInt == "//" ? null : NormalizeShindo(maxInt);
-            var arrivalTime = EBIStr[i + 2];
-            arrivalTime = `${arrivalTime.substring(0, 2)}:${arrivalTime.substring(2, 4)}:${arrivalTime.substring(4, 6)}`;
-            arrivalTime = new Date(`${NormalizeDate(4)} ${arrivalTime}`);
-
-            var alertFlg = EBIStr[i + 3].substring(0, 1) == "1";
-            var arrived = EBIStr[i + 3].substring(1, 2) == "1";
-
-            EBIData.push({
-              Code: Number(EBIStr[i]),
-              Name: sectName,
-              Alert: alertFlg,
-              IntTo: maxInt,
-              IntFrom: minInt,
-              ArrivalTime: arrivalTime,
-              Arrived: arrived,
-            });
-          }
-        }
-      }
 
       var EEWdata = {
         alertflg: json.isWarn ? "警報" : "予報",
         EventID: Number(json.eventID) || null,
         serial: json.serial,
-        report_time: newDate2(json.issue?.time),
+        report_time: reportTime,
         magnitude: json.hypocenter?.magnitude,
         maxInt: NormalizeShindo(json.maxIntensity, 0),
         depth: json.hypocenter?.location?.depth,
@@ -95,43 +115,13 @@ export function DetectEEW(type, json) {
   } else if (type == 2) {
     //wolfx
     try {
-      var EBIData = [];
-      var EBIStr = String(json.OriginalText).split("EBI ")[1];
-      if (EBIStr) {
-        EBIStr = EBIStr.split("ECI")[0].split("EII")[0].split(" 9999=")[0];
-        EBIStr = EBIStr.split(" ");
-        if (EBIStr.length % 4 == 0) {
-          for (let i = 0; i < EBIStr.length; i += 4) {
-            var sectName = EEWSect[EBIStr[i]];
-            var maxInt = EBIStr[i + 1].substring(1, 3);
-            var minInt = EBIStr[i + 1].substring(3, 5);
-            minInt = minInt == "//" ? null : minInt;
-            maxInt = maxInt == "//" ? null : maxInt;
-            if (maxInt == 99) maxInt = minInt;
-            var arrivalTime = EBIStr[i + 2];
-            arrivalTime = `${arrivalTime.substring(0, 2)}:${arrivalTime.substring(2, 4)}:${arrivalTime.substring(4, 6)}`;
-            arrivalTime = new Date(`${NormalizeDate(4)} ${arrivalTime}`);
-
-            var alertFlg = EBIStr[i + 3].substring(0, 1) == "1";
-            var arrived = EBIStr[i + 3].substring(1, 2) == "1";
-
-            EBIData.push({
-              Code: Number(EBIStr[i]),
-              Name: sectName,
-              Alert: alertFlg,
-              IntTo: NormalizeShindo(maxInt),
-              IntFrom: NormalizeShindo(minInt),
-              ArrivalTime: arrivalTime,
-              Arrived: arrived,
-            });
-          }
-        }
-      }
+      var reportTime = newDate2(json.AnnouncedTime);
+      var EBIData = parseEBIWarnZones(json.OriginalText, reportTime);
       var EEWdata = {
         alertflg: json.isWarn ? "警報" : "予報",
         EventID: Number(json.EventID) || null,
         serial: json.Serial,
-        report_time: newDate2(json.AnnouncedTime),
+        report_time: reportTime,
         magnitude: json.Magnitude,
         maxInt: NormalizeShindo(json.MaxIntensity, 0),
         depth: json.Depth,
@@ -199,7 +189,9 @@ export function DetectEEW(type, json) {
   } else if (type == 4) {
     //P2P
     try {
-      var scaleTo_arr = (json.areas || []).map((p) => p.scaleTo);
+      var scaleTo_arr = (json.areas || [])
+        .map((p) => (p.scaleTo === 99 ? p.scaleFrom : p.scaleTo))
+        .filter((v) => v != null && v !== -1);
       var maxIntTmp = scaleTo_arr.length > 0 ? Math.floor(Math.max(...scaleTo_arr)) : null;
 
       var latitudeTmp;
@@ -218,15 +210,20 @@ export function DetectEEW(type, json) {
       origin_timeTmp = newDate2(json.earthquake?.originTime);
       conditionTmp = json.earthquake?.condition == "仮定震源要素";
 
-      var EBIData = (json.areas || []).map(elm => ({
-        Code: null,
-        Name: elm.name,
-        Alert: elm.kindCode == 10 || elm.kindCode == 11 || elm.kindCode == 19,
-        IntTo: NormalizeShindo(elm.scaleTo),
-        IntFrom: NormalizeShindo(elm.scaleFrom),
-        ArrivalTime: new Date(elm.arrivalTime),
-        Arrived: elm.kindCode == 11,
-      }));
+      var EBIData = (json.areas || []).map(elm => {
+        var rawTo = elm.scaleTo === 99 ? elm.scaleFrom : elm.scaleTo;
+        var normTo = (rawTo == null || rawTo === -1) ? null : rawTo;
+        var normFrom = (elm.scaleFrom == null || elm.scaleFrom === -1) ? null : elm.scaleFrom;
+        return {
+          Code: null,
+          Name: elm.name,
+          Alert: elm.kindCode == 10 || elm.kindCode == 11 || elm.kindCode == 19,
+          IntTo: NormalizeShindo(normTo),
+          IntFrom: NormalizeShindo(normFrom),
+          ArrivalTime: new Date(elm.arrivalTime),
+          Arrived: elm.kindCode == 11,
+        };
+      });
       if (!json.issue) return;
       var EEWdata = {
         alertflg: "警報",
@@ -620,13 +617,16 @@ export function EEW_Alert(data, update) {
     var int_increased = new_i > old_i || !Boolean2(new_i) || !Boolean2(old_i);
 
     if (data.is_cancel) {
-      //取消報の通知判定（震度閾値に関わらず取消音声を発動）
-      PlayAudio("EEW2");
-      speak(GenerateEEWText(data, false));
-      SameEEW.isNotified = true;
-      var notice_setting = first ? config.notice?.window?.EEW : config.notice?.window?.EEW_Update;
-      if (notice_setting == "openWindow") {
-        try { CreateMainWindow(); } catch { }
+      //取消報の通知判定（震度閾値に関わらず取消音声を発動・同一イベントの重複取消通知を防止）
+      if (!SameEEW.cancelNotified) {
+        SameEEW.cancelNotified = true;
+        PlayAudio("EEW2");
+        speak(GenerateEEWText(data, false));
+        SameEEW.isNotified = true;
+        var notice_setting = first ? config.notice?.window?.EEW : config.notice?.window?.EEW_Update;
+        if (notice_setting == "openWindow") {
+          try { CreateMainWindow(); } catch { }
+        }
       }
     } else if (!update && show_alert && (int_increased || !config.Info.EEW.IntTerm1)) {
       //同一報の更新時でなく、条件に合致

@@ -37,7 +37,10 @@ function mergeArea(target, source) {
   if (!target || !source) return;
   var keys = ["code", "grade", "cancelled", "firstHeight", "firstHeightCondition", "maxHeight"];
   keys.forEach(function (key) {
-    if (source[key] !== undefined) target[key] = source[key];
+    if (source[key] === undefined) return;
+    if ((key === "code" || key === "grade") && source[key] === null) return;
+    if (key === "cancelled" && source.grade == null && source[key] === false) return;
+    target[key] = source[key];
   });
 
   if (source.firstHeightCondition === "第１波の到達を確認" || source.firstHeightCondition === "津波到達中と推測") {
@@ -197,7 +200,10 @@ export function ConvertTsunamiInfo(data) {
         // 失効した報の予報区を解除扱いに更新
         if (Array.isArray(elm0.areas)) {
           elm0.areas.forEach(function (revokedArea) {
-            var existing = Tsunami_data_Marged.areas.find(a => a.name == revokedArea.name || a.code == revokedArea.code);
+            var existing = Tsunami_data_Marged.areas.find(a =>
+              (revokedArea.name != null && a.name == revokedArea.name) ||
+              (revokedArea.code != null && a.code == revokedArea.code)
+            );
             if (existing) {
               existing.cancelled = true;
             }
@@ -211,7 +217,10 @@ export function ConvertTsunamiInfo(data) {
         // 全域解除電文等の場合
         if (Array.isArray(elm0.areas) && elm0.areas.length > 0) {
           elm0.areas.forEach(function (cancelledArea) {
-            var existing = Tsunami_data_Marged.areas.find(a => a.name == cancelledArea.name || a.code == cancelledArea.code);
+            var existing = Tsunami_data_Marged.areas.find(a =>
+              (cancelledArea.name != null && a.name == cancelledArea.name) ||
+              (cancelledArea.code != null && a.code == cancelledArea.code)
+            );
             if (existing) {
               existing.cancelled = true;
             }

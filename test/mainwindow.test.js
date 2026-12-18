@@ -67,4 +67,47 @@ describe("mainWindow.js - Magnitude handling and sorting tests", () => {
     assert.ok(source.includes("map?.getLayer"));
     assert.ok(source.includes('map.setFilter("tsunami_MajorWarn"'));
   });
+
+  it("psWaveEntry accepts depth === 0 (ごく浅い) for P/S-wave registration", () => {
+    assert.ok(source.includes("elm.depth != null"));
+  });
+
+  it("JMAEstShindoControl compares intensities by numeric rank rather than lexicographic string order", () => {
+    const start = source.indexOf("var old_int = null;");
+    const end = source.indexOf("if (!JMAEstShindoData[elm2.Name] || toRank(old_int) < toRank(new_int)) {");
+    assert.ok(start !== -1 && end !== -1);
+    const snippet = source.slice(start, end) + `
+      if (!JMAEstShindoData[elm2.Name] || toRank(old_int) < toRank(new_int)) {
+        JMAEstShindoData[elm2.Name] = elm2;
+      }
+    `;
+
+    const uiCommon = readFileSync(new URL("../src/js/UIcommon.js", import.meta.url), "utf8");
+    const normStart = uiCommon.indexOf("function NormalizeShindo(");
+    const normEnd = uiCommon.indexOf("document.querySelectorAll", normStart);
+    const normFn = uiCommon.slice(normStart, normEnd);
+
+    const JMAEstShindoData = {};
+    const config = { Info: { EEW: { IntType: "max" } } };
+
+    const runCompare = (elm2) => {
+      const context = vm.createContext({ JMAEstShindoData, config, elm2 });
+      vm.runInContext(normFn + "\n" + snippet, context);
+    };
+
+    // 5+ の後に 5- が来ても 5- で上書きされないこと
+    runCompare({ Name: "東京都２３区", IntTo: "5+", IntFrom: "5-", Alert: true });
+    runCompare({ Name: "東京都２３区", IntTo: "5-", IntFrom: "4", Alert: false });
+    assert.equal(JMAEstShindoData["東京都２３区"].IntTo, "5+");
+
+    // 7 の後に ? が来ても ? で上書きされないこと
+    runCompare({ Name: "茨城県北部", IntTo: "7", IntFrom: "6+", Alert: true });
+    runCompare({ Name: "茨城県北部", IntTo: "?", IntFrom: "?", Alert: false });
+    assert.equal(JMAEstShindoData["茨城県北部"].IntTo, "7");
+
+    // ? の後に 0 が来たら 0 で更新されること
+    runCompare({ Name: "千葉県南部", IntTo: "?", IntFrom: "?", Alert: false });
+    runCompare({ Name: "千葉県南部", IntTo: "0", IntFrom: "0", Alert: false });
+    assert.equal(JMAEstShindoData["千葉県南部"].IntTo, "0");
+  });
 });

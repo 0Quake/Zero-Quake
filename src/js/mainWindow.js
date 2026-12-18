@@ -427,7 +427,7 @@ function epiCenterUpdate(elm) {
         ESPopup2: ESPopup2,
       });
       var displayTmp = epiCenter.length > 1 ? "inline-block" : "none";
-      document.querySelectorAll(".epiCenterTooltip,.epiCenterTooltip2").forEach(function (elm3) {
+      document.querySelectorAll(".epiCenterTooltip").forEach(function (elm3) {
         elm3.style.display = displayTmp;
       });
     }
@@ -1652,12 +1652,17 @@ function JMAEstShindoControl(data) {
   data.forEach(function (elm) {
     if (elm.warnZones && Array.isArray(elm.warnZones)) {
       elm.warnZones.forEach(function (elm2) {
-        var old_int;
+        var old_int = null;
         if (JMAEstShindoData[elm2.Name]) old_int = config.Info.EEW.IntType == "max" ? JMAEstShindoData[elm2.Name].IntTo : JMAEstShindoData[elm2.Name].IntFrom;
 
         var new_int = config.Info.EEW.IntType == "max" ? elm2.IntTo : elm2.IntFrom;
 
-        if (!old_int || old_int < new_int) {
+        var toRank = function (val) {
+          if (NormalizeShindo(val) === "?") return -1;
+          return NormalizeShindo(val, 5);
+        };
+
+        if (!JMAEstShindoData[elm2.Name] || toRank(old_int) < toRank(new_int)) {
           JMAEstShindoData[elm2.Name] = elm2;
         }
       });
@@ -1745,7 +1750,7 @@ function psWaveEntry() {
       }
     }
 
-    if (!elm.is_cancel && elm.origin_time && elm.depth && elm.latitude && elm.longitude && elm.depth <= 700) {
+    if (!elm.is_cancel && elm.origin_time && elm.depth != null && elm.latitude != null && elm.longitude != null && elm.depth <= 700) {
       var pswaveFind = psWaveList.find(function (elm2) {
         return elm2.id == elm.EventID;
       });

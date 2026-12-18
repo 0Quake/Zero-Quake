@@ -1349,7 +1349,7 @@ function jmaXMLFetch(url) {
         epiCenter: epiCenterTmp,
         comment: commentText,
         cancel: cancelTmp,
-        LngIntData: jmaL_json_fetched ? null : (xml.querySelector("Body Intensity Observation") ? LngIntData : undefined),//気象庁json apiとの衝突を回避（）
+        LngIntData: (!jmaL_json_fetched && LngIntData.length > 0) ? LngIntData : undefined,//気象庁json apiとの衝突を回避（）
         IntData: xml.querySelector("Body Intensity Observation") ? IntData : undefined,
       });
       fetchedURL.push(url);
@@ -1461,7 +1461,8 @@ function axisInfoCtrl(json) {
     epiCenterTmp = Earthquake.Hypocenter.Area.Name;
   }
   if (Earthquake?.Magnitude) {
-    magnitudeTmp = Number(Earthquake.Magnitude);
+    var magVal = Array.isArray(Earthquake.Magnitude) ? Earthquake.Magnitude[0]?.valueOf_ : Earthquake.Magnitude;
+    if (magVal != null && magVal !== "") magnitudeTmp = Number(magVal);
   }
   if (json.Body?.Intensity?.Observation?.MaxInt) {
     maxIntTmp = json.Body.Intensity.Observation.MaxInt;
@@ -2187,7 +2188,7 @@ function ConvertEQInfo(data) {
 
       if (elm.comment) EQInfoTmp.comment = elm.comment;
 
-      if (elm.LngIntData !== undefined) EQInfoTmp.LngIntData = elm.LngIntData;
+      if (Array.isArray(elm.LngIntData) && elm.LngIntData.length > 0) EQInfoTmp.LngIntData = elm.LngIntData;
     }
   });
 
@@ -2209,7 +2210,8 @@ function ConvertEQInfo(data) {
   WaitingToDraw = EQInfoMarged.IntData || [];
   DrawIntensity();
 
-  if (EQInfoMarged.LngIntData) {
+  if (Array.isArray(EQInfoMarged.LngIntData) && EQInfoMarged.LngIntData.length > 0) {
+    document.getElementById("LgInt_radioWrap").style.display = "block";
     InfoType_add("type-7");
     DrawLgIntensity(EQInfoMarged.LngIntData);
   } else {

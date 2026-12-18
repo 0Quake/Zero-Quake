@@ -177,11 +177,11 @@ export function Req_NarikakunList(count) {
         //if (!originTimeTmp) originTimeTmp = new Date(json.Head.TargetDateTime); 保留
 
         for (let elm of (item.lists || [])) {
-          var originTime = newDate2(elm.data?.originTimeNew);
+          var originTime = elm.data?.originTimeNew ? newDate2(elm.data.originTimeNew) : undefined;
           var reportDateTime = newDate2(elm.datetime);
           var epiCenter = elm.data?.hypoName;
-          var Magnitude = elm.data?.magnitude ? Number(elm.data?.magnitude) : null;
-          var MaxI = elm.data?.int ? NormalizeShindo(elm.data?.int) : null;
+          var Magnitude = (elm.data?.magnitude != null && elm.data?.magnitude !== "") ? Number(elm.data.magnitude) : undefined;
+          var MaxI = elm.data?.int ? NormalizeShindo(elm.data.int) : undefined;
           var cancel = (elm.type == "取消");
           var url_list = elm.url ? [elm.url] : [];
 

@@ -333,7 +333,9 @@ export function Req_JMATide() {
           }
         }).catch((err) => {
           GeneralError_handler(err)
-          messageToMainWindow({ action: "Return_tide", data: [] });
+          if (Object.keys(JMATide_obs).length === 0) {
+            messageToMainWindow({ action: "Return_tide", data: [] });
+          }
         });
     }
 
@@ -377,7 +379,9 @@ export function Req_JMATide() {
         }
       }).catch((err) => {
         GeneralError_handler(err)
-        messageToMainWindow({ action: "Return_tide", data: [] });
+        if (Object.keys(JMATide_obs).length === 0) {
+          messageToMainWindow({ action: "Return_tide", data: [] });
+        }
       });
   })
 }

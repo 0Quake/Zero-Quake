@@ -702,4 +702,59 @@ describe("PROC_Tsunami.js - ConvertTsunamiInfo", () => {
     const sectData = procTsunami.Tsunami_data_Marged.areas.find(elm => elm.name === config.home.TsunamiSect && !elm.cancelled);
     assert.equal(sectData, undefined, "解除済みの自宅地域はsectDataとして取得されないこと");
   });
+
+  it("should preserve active area grade when VTSE52 estimation report has grade: null", async () => {
+    const procTsunami = await import("../src/main/PROC_Tsunami.js");
+    const t1 = new Date(Date.now() - 10000).toISOString();
+    const t2 = new Date(Date.now() - 5000).toISOString();
+
+    // 津波警報発表 (grade: "Warning")
+    ConvertTsunamiInfo({
+      title: "津波警報・注意報・予報a",
+      status: "通常",
+      issue: { time: t1, EventID: ["202612190001"] },
+      areas: [{ name: "千葉県九十九里・外房", code: 311, grade: "Warning", cancelled: false }],
+      revocation: false,
+    });
+
+    // 後続の VTSE52（沖合観測に基づく沿岸推定値: grade: null）
+    ConvertTsunamiInfo({
+      title: "沖合の津波観測に関する情報",
+      status: "通常",
+      issue: { time: t2, EventID: ["202612190001"] },
+      areas: [{ name: "千葉県九十九里・外房", code: 311, grade: null, cancelled: false, maxHeight: "3.0m" }],
+      revocation: false,
+    });
+
+    const area = procTsunami.Tsunami_data_Marged.areas.find((a) => a.name === "千葉県九十九里・外房");
+    assert.ok(area);
+    assert.equal(area.grade, "Warning");
+    assert.equal(area.maxHeight, "3.0m");
+  });
+
+  it("should not cancel unrelated areas lacking code when another codeless area revokes", async () => {
+    const procTsunami = await import("../src/main/PROC_Tsunami.js");
+    const t1 = new Date(Date.now() - 10000).toISOString();
+    const t2 = new Date(Date.now() - 5000).toISOString();
+
+    ConvertTsunamiInfo({
+      title: "津波予報",
+      status: "通常",
+      issue: { time: t1, EventID: ["202612190010"] },
+      areas: [{ name: "相模湾・三浦半島", grade: "Watch", cancelled: false }],
+      revocation: false,
+    });
+
+    ConvertTsunamiInfo({
+      title: "沖合の津波観測に関する情報",
+      status: "通常",
+      issue: { time: t2, EventID: ["202612190011"] },
+      areas: [{ name: "（海上）", cancelled: true }],
+      revocation: true,
+    });
+
+    const activeArea = procTsunami.Tsunami_data_Marged.areas.find((a) => a.name === "相模湾・三浦半島");
+    assert.ok(activeArea);
+    assert.equal(activeArea.cancelled, false);
+  });
 });

@@ -330,3 +330,81 @@ it("normalizes string or non-standard comments and avoids rendering 'undefined' 
   assert.equal(element("data_comment").innerHTML, "この地震による津波の心配はありません。<br><br>");
 });
 
+it("ConvertEQInfo does not wipe valid LngIntData with null/[] and does not show type-7 badge for empty LngIntData", () => {
+  const { context, element } = renderer();
+  context.mapReady = true;
+  context.config.color = { Tsunami: {} };
+  const type7Badges = [];
+  context.InfoType_add = (id) => { type7Badges.push(id); };
+  context.DrawLgIntensity = () => {};
+
+  // 1. 通常地震で LngIntData: [] が渡っても type-7 バッジは付かない
+  context.ConvertEQInfo({
+    category: "震源・震度に関する情報",
+    status: "通常",
+    reportTime: "2026-12-18T22:00:00+09:00",
+    LngIntData: [],
+    cancel: false,
+  });
+  assert.equal(type7Badges.includes("type-7"), false);
+
+  // 2. 有効な長周期データ到着後に null / [] が来ても上書き消去されない
+  context.ConvertEQInfo({
+    category: "長周期地震動に関する観測情報",
+    status: "通常",
+    reportTime: "2026-12-18T22:01:00+09:00",
+    LngIntData: [{ name: "東京都", lgint: "2", area: [] }],
+    cancel: false,
+  });
+  assert.equal(type7Badges.includes("type-7"), true);
+  assert.equal(element("LgInt_radioWrap").style.display, "block");
+
+  context.ConvertEQInfo({
+    category: "震源・震度に関する情報",
+    status: "通常",
+    reportTime: "2026-12-18T22:02:00+09:00",
+    LngIntData: null,
+    cancel: false,
+  });
+  assert.equal(vm.runInContext("EQInfoMarged.LngIntData.length", context), 1);
+});
+
+it("axisInfoCtrl parses array Magnitude [{ valueOf_ }] and UIcommon NormalizeShindo('') returns '?'", () => {
+  const { context, element } = renderer();
+  context.mapReady = true;
+  context.config.color = { Tsunami: {} };
+
+  const axisStart = source.indexOf("function axisInfoCtrl(json)");
+  const axisEnd = source.indexOf("\nfunction ", axisStart + 25);
+  const axisSnippet = source.slice(axisStart, axisEnd);
+  const parseStart = source.indexOf("function parse_LatLngDepth(");
+  const parseEnd = source.indexOf("\nfunction ", parseStart + 25);
+  vm.runInContext(source.slice(parseStart, parseEnd) + "\n" + axisSnippet, context);
+
+  let converted = null;
+  context.ConvertEQInfo = (arg) => { converted = arg; };
+
+  context.axisInfoCtrl({
+    Control: { Title: "震源・震度情報", Status: "通常", DateTime: "2026-12-18T22:00:00+09:00" },
+    Head: { Title: "震源・震度情報", ReportDateTime: "2026-12-18T22:00:00+09:00", InfoType: "発表" },
+    Body: {
+      Earthquake: [{
+        OriginTime: "2026-12-18T21:58:00+09:00",
+        Hypocenter: { Area: { Name: "千葉県北西部", Coordinate: [{ valueOf_: "+35.6+140.1-70000/" }] } },
+        Magnitude: [{ valueOf_: "5.2" }],
+      }],
+      Intensity: { Observation: { MaxInt: "4" } },
+    },
+  });
+
+  assert.equal(converted.mag, 5.2);
+
+  const uiCommon = readFileSync(new URL("../src/js/UIcommon.js", import.meta.url), "utf8");
+  const normStart = uiCommon.indexOf("function NormalizeShindo(");
+  const normEnd = uiCommon.indexOf("document.querySelectorAll", normStart);
+  const normCtx = vm.createContext({ config: { color: { Shindo: new Proxy({}, { get: () => ({ background: "#000", color: "#fff" }) }) } } });
+  vm.runInContext(uiCommon.slice(normStart, normEnd), normCtx);
+  assert.equal(normCtx.NormalizeShindo(""), "?");
+  assert.equal(normCtx.NormalizeShindo("   ", 1), "不明");
+});
+
