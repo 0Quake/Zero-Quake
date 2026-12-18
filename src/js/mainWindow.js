@@ -2618,7 +2618,7 @@ function draw_tide(data) {
   var range_min = 0
   var range_max = 0
   Object.keys(data).forEach(function (key) {
-    elm = data[key];
+    var elm = data[key];
     function NaNu(n) {//NaNtoNull
       return isNaN(n) ? null : n
     }
@@ -2634,7 +2634,7 @@ function draw_tide(data) {
   range_min -= margin;
 
   Object.keys(data).forEach(function (key, index) {
-    elm = data[key];
+    var elm = data[key];
     var clone = document.getElementById("tide-item").content.cloneNode(true).querySelector(".EQItem");
 
     if (index == 0) clone.setAttribute("tabindex", 2);
