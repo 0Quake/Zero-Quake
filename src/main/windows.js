@@ -632,9 +632,9 @@ export function EQInfo_createWindow(response, IS_WebURL) {
       minWidth: 650,
       minHeight: 400,
       icon: path.join(import.meta.dirname, "../img/icon.ico"),
-      webPreferences: {
-        preload: path.join(import.meta.dirname, "../js/preload.js"),
-      },
+      webPreferences: IS_WebURL
+        ? { contextIsolation: true, sandbox: true }
+        : { preload: path.join(import.meta.dirname, "../js/preload.js") },
       backgroundColor: IS_WebURL ? null : "#222225",
       alwaysOnTop: config.system.alwaysOnTop,
     });

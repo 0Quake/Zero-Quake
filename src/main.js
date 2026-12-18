@@ -88,6 +88,7 @@ import {
 import electron from "electron";
 const { app, BrowserWindow, ipcMain, dialog, Menu } = electron;
 import path from "path";
+import { fileURLToPath } from "url";
 import Store from "electron-store";
 import { readFile } from "fs/promises";
 import fs from "fs";
@@ -578,8 +579,26 @@ electron.app.on("ready", () => {
 
 app.on("second-instance", CreateMainWindow);
 
+function isInsideAppRoot(targetPath) {
+  const appRoot = path.resolve(app.getAppPath());
+  const resolved = path.resolve(targetPath);
+  const rel = path.relative(appRoot, resolved);
+  return rel !== "" && !rel.startsWith("..") && !path.isAbsolute(rel);
+}
+
+function isAllowedLocalSender(event) {
+  const senderUrl = event?.senderFrame?.url || event?.sender?.getURL?.() || "";
+  if (!senderUrl.startsWith("file://")) return false;
+  try {
+    return isInsideAppRoot(fileURLToPath(senderUrl));
+  } catch {
+    return false;
+  }
+}
+
 //レンダラープロセスからのメッセージ
-ipcMain.on("message", (_event, response) => {
+ipcMain.on("message", (event, response) => {
+  if (!isAllowedLocalSender(event)) return;
   switch (response.action) {
     case "kmoniReturn":
       ConvertKmoni(response.data, response.date);
