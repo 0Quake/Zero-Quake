@@ -213,7 +213,16 @@ window.addEventListener("load", () => {
   fetch(`http://www.kmoni.bosai.go.jp/webservice/maintenance/message.json?_=${Date.now()}`)
     .then(function (res) { return res.json(); })
     .then(function (json) {
-      document.getElementById("kmoni_Message").innerHTML = json?.message || "";
+      var msgEl = document.getElementById("kmoni_Message");
+      msgEl.textContent = "";
+      var msg = typeof json?.message === "string" ? json.message : "";
+      if (msg) {
+        var parts = msg.split(/<br\s*\/?>/i);
+        parts.forEach(function (part, idx) {
+          if (idx > 0) msgEl.appendChild(document.createElement("br"));
+          msgEl.appendChild(document.createTextNode(part));
+        });
+      }
     }).catch(function () { });
 
   psWaveAnm(); //予報円描画着火
