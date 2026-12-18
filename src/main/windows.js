@@ -349,7 +349,7 @@ export function Create_SettingWindow(update) {
 
     SettingWindow.loadFile("src/settings.html");
     SettingWindow.webContents.on("will-navigate", handleUrlOpen);
-    SettingWindow.webContents.on("new-window", handleUrlOpen);
+    attachExternalWindowOpenHandler(SettingWindow.webContents);
     SettingWindow.webContents.on("will-prevent-unload", (event) => {
 
       const choice = dialog.showMessageBoxSync(SettingWindow, {
@@ -618,6 +618,14 @@ export function handleUrlOpen(e, url) {
     shell.openExternal(url);
   }
 }
+function attachExternalWindowOpenHandler(webContents) {
+  webContents.setWindowOpenHandler(({ url }) => {
+    if (url.startsWith("http")) {
+      shell.openExternal(url);
+    }
+    return { action: "deny" };
+  });
+}
 export function EQInfo_createWindow(response, IS_WebURL) {
   try {
     var EQInfoWindowT = EQI_Window[response.eid];
@@ -672,12 +680,7 @@ export function EQInfo_createWindow(response, IS_WebURL) {
     if (IS_WebURL) EQInfoWindow.loadURL(response.url);
     else EQInfoWindow.loadFile(response.url);
     EQInfoWindow.webContents.on("will-navigate", handleUrlOpen);
-    EQInfoWindow.webContents.setWindowOpenHandler(({ url }) => {
-      if (url.startsWith("http")) {
-        shell.openExternal(url);
-      }
-      return { action: "deny" };
-    });
+    attachExternalWindowOpenHandler(EQInfoWindow.webContents);
   } catch (err) {
     throw new Error("地震情報ウィンドウの作成でエラーが発生しました。", { cause: err });
   }

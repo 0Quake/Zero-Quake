@@ -370,8 +370,14 @@ app.whenReady().then(() => {
   electron.protocol.handle('local-range-request', (request) => {
     try {
       let rawPath = decodeURI(request.url.slice('local-range-request://'.length));
-      // ビルド後も正しくファイルパスを生成するためapp.getAppPath()を使用
-      let filePath = path.isAbsolute(rawPath) ? rawPath : path.join(app.getAppPath(), rawPath);
+      // アプリディレクトリ配下のみ許可（絶対パスやパストラバーサルを拒否）
+      if (path.isAbsolute(rawPath)) {
+        return new Response("Forbidden", { status: 403 });
+      }
+      const filePath = path.resolve(app.getAppPath(), rawPath);
+      if (!isInsideAppRoot(filePath)) {
+        return new Response("Forbidden", { status: 403 });
+      }
 
       var rangeHeader = request.headers.get("Range");
       var stat = fs.statSync(filePath);
