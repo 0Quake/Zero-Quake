@@ -632,7 +632,7 @@ ipcMain.on("message", (event, response) => {
       store.set("config", config);
       state.config = config;
 
-      if (SettingWindow) {
+      if (SettingWindow && !SettingWindow.isDestroyed()) {
         SettingWindow.webContents.send("message2", {
           action: "setting",
           data: config,

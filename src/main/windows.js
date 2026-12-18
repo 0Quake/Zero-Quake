@@ -296,7 +296,7 @@ export function Create_WorkerWindow() {
 //設定ウィンドウ表示処理
 export function Create_SettingWindow(update) {
   try {
-    if (SettingWindow) {
+    if (SettingWindow && !SettingWindow.isDestroyed()) {
       if (SettingWindow.isMinimized()) SettingWindow.restore();
       if (!SettingWindow.isFocused()) SettingWindow.focus();
       return false;
@@ -304,7 +304,7 @@ export function Create_SettingWindow(update) {
 
     SettingWindow = new BrowserWindow({
       title: "設定 - Zero Quake",
-      parent: MainWindow ? MainWindow : null,
+      parent: MainWindow && !MainWindow.isDestroyed() ? MainWindow : null,
       center: true,
       minWidth: 650,
       minHeight: 400,
@@ -370,7 +370,7 @@ export function Create_SettingWindow(update) {
 //津波情報ウィンドウ表示処理
 export function Create_TsunamiWindow() {
   try {
-    if (TsunamiWindow) {
+    if (TsunamiWindow && !TsunamiWindow.isDestroyed()) {
       if (TsunamiWindow.isMinimized()) TsunamiWindow.restore();
       if (!TsunamiWindow.isFocused()) TsunamiWindow.focus();
       return false;
@@ -413,12 +413,12 @@ export var NankaiWindow = { type: null, window: null };
 export function Create_NankaiWindow(type) {
   try {
     var win = NankaiWindow.window;
-    if (win) {
+    if (win && !win.isDestroyed()) {
       if (win.isMinimized()) win.restore();
       if (!win.isFocused()) win.focus();
     }
 
-    if (win) {
+    if (win && !win.isDestroyed()) {
       if (NankaiWindow.type == type) {
         //同じ情報について表示していたならおわる
         return false;
@@ -469,7 +469,7 @@ export function Create_NankaiWindow(type) {
 export var WepaWindow = {};
 export function Create_WepaWindow(fname) {
   try {
-    if (WepaWindow[fname]) {
+    if (WepaWindow[fname] && !WepaWindow[fname].isDestroyed()) {
       if (WepaWindow[fname].isMinimized()) WepaWindow[fname].restore();
       if (!WepaWindow[fname].isFocused()) WepaWindow[fname].focus();
       return false;
@@ -516,7 +516,7 @@ export function Create_WepaWindow(fname) {
 export var HokkaidoSanrikuWindow;
 export function Create_HokkaidoSanrikuWindow() {
   try {
-    if (HokkaidoSanrikuWindow) {
+    if (HokkaidoSanrikuWindow && !HokkaidoSanrikuWindow.isDestroyed()) {
       if (HokkaidoSanrikuWindow.isMinimized()) HokkaidoSanrikuWindow.restore();
       if (!HokkaidoSanrikuWindow.isFocused()) HokkaidoSanrikuWindow.focus();
       return false;
@@ -563,7 +563,7 @@ export function Create_HokkaidoSanrikuWindow() {
 export var KatsudoJokyoWindow;
 export function Create_KatsudoJokyoWindow() {
   try {
-    if (KatsudoJokyoWindow) {
+    if (KatsudoJokyoWindow && !KatsudoJokyoWindow.isDestroyed()) {
       if (KatsudoJokyoWindow.isMinimized()) KatsudoJokyoWindow.restore();
       if (!KatsudoJokyoWindow.isFocused()) KatsudoJokyoWindow.focus();
       return false;
@@ -629,7 +629,7 @@ function attachExternalWindowOpenHandler(webContents) {
 export function EQInfo_createWindow(response, IS_WebURL) {
   try {
     var EQInfoWindowT = EQI_Window[response.eid];
-    if (EQInfoWindowT) {
+    if (EQInfoWindowT && EQInfoWindowT.window && !EQInfoWindowT.window.isDestroyed()) {
       if (EQInfoWindowT.window.isMinimized()) EQInfoWindowT.window.restore();
       if (!EQInfoWindowT.window.isFocused()) EQInfoWindowT.window.focus();
       return;
