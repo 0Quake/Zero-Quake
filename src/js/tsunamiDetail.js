@@ -113,8 +113,9 @@ function tsunamiUpdate(dataTmp) {
       new_tr.classList.add("add-content");
       new_tr.classList.add(`ListItem_${elm.grade}`);
       new_tr.setAttribute("tabindex", "0");
-      if (elm.grade) {
-        document.getElementById(elm.grade + "Info").after(new_tr);
+      var gradeRow = elm.grade ? document.getElementById(elm.grade + "Info") : null;
+      if (gradeRow) {
+        gradeRow.after(new_tr);
       } else {
         document.getElementById("no-data").before(new_tr);
       }
@@ -141,7 +142,7 @@ function tsunamiUpdate(dataTmp) {
           var rising = "";
           var risingStr = "";
 
-          condition = elm2.Conditions || "";
+          condition = (elm2.Condition && elm2.Condition !== "第１波の到達を確認" && elm2.Condition !== "津波到達中と推測") ? elm2.Condition : "";
           if (condition) has_condition = true;
 
           if (elm2.HighTideDateTime) {

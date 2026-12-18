@@ -393,5 +393,35 @@ describe("PROC_EQInfo.js - Unit Tests", () => {
       assert.equal(EQInfoData[eventId].EEW, false);
       assert.deepEqual(EQInfoData[eventId].DetailURL, [xmlUrl]);
     });
+
+    it("should not set audioNotification when EEW is cancelled", async () => {
+      const { MargeEQInfo, EQInfoData } = await import("../src/main/PROC_EQInfo.js");
+      const eventId = "20261219999992";
+      const now = Date.now();
+
+      MargeEQInfo([{
+        eventId,
+        category: "EEW",
+        status: "通常",
+        reportDateTime: new Date(now - 20000),
+        OriginTime: new Date(now - 25000),
+        epiCenter: "千葉県北西部",
+        M: 5.0,
+        maxI: "4",
+        DetailURL: [],
+        cancel: false,
+      }], 1);
+      MargeEQInfo([{
+        eventId,
+        category: "EEW",
+        status: "通常",
+        reportDateTime: new Date(now - 10000),
+        DetailURL: [],
+        cancel: true,
+      }], 2);
+
+      assert.equal(EQInfoData[eventId].cancel, true);
+      assert.equal(EQInfoData[eventId].audioNotification, false);
+    });
   });
 });

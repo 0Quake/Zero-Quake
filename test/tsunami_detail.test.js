@@ -84,4 +84,23 @@ describe("tsunamiDetail.js - Compound Condition formatting tests", () => {
     assert.equal(torikeshiRes.revElm.textContent, "津波情報は取り消されました。");
     assert.equal(torikeshiRes.noDataElm.style.display, "none");
   });
+
+  it("falls back to #no-data row when area grade has no matching table section (e.g. Unknown)", () => {
+    const gradeSnippet = source.slice(
+      source.indexOf("var gradeRow = elm.grade"),
+      source.indexOf("if (config && config.home.TsunamiSect")
+    );
+    let inserted = null;
+    const noDataElm = { before: (el) => { inserted = el; } };
+    const newTr = { id: "row" };
+    const context = vm.createContext({
+      elm: { grade: "Unknown" },
+      new_tr: newTr,
+      document: {
+        getElementById: (id) => (id === "no-data" ? noDataElm : null),
+      },
+    });
+    vm.runInContext(gradeSnippet, context);
+    assert.equal(inserted, newTr);
+  });
 });

@@ -1809,7 +1809,7 @@ function add_IntensityStation_info(lat, lng, name, int) {
   var wrap3 = ShindoFragment.querySelectorAll(".WrapLevel3");
 
   var intStr = NormalizeShindo(int);
-  var intStrLong = NormalizeShindo(int, 1);
+  var intStrJA = NormalizeShindo(int, 1);
 
   var newDiv = document.createElement("div");
   var color4 = NormalizeShindo(int, 2);
@@ -1823,7 +1823,7 @@ function add_IntensityStation_info(lat, lng, name, int) {
   if (lat !== null && lng !== null) {
     var icon = {
       "type": "Feature",
-      "properties": { int: NormalizeShindo(int), intStr: intStr, name: name, zIndex: NormalizeShindo(int, 5) },
+      "properties": { int: NormalizeShindo(int), intStr: intStrJA, name: name, zIndex: NormalizeShindo(int, 5) },
       "geometry": {
         "coordinates": [lng, lat],
         "type": "Point"

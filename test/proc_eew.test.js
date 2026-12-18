@@ -329,5 +329,54 @@ describe("PROC_EEW.js - Unit Tests", () => {
       assert.equal(audioPlays.length, 1);
       setWorkerWindow(null);
     });
+
+    it("should allow same-serial merge after P2P EEW arrives first to populate userIntensity and arrivalTime", async () => {
+      const procEew = await import("../src/main/PROC_EEW.js");
+      procEew.resetEEWStorage();
+      procEew.clearEEWActive();
+      setConfig({
+        home: { name: "横浜", Section: "神奈川県東部", latitude: 35.44, longitude: 139.64 },
+        Info: { EEW: { showtraining: false, IntType: "max", kodoriyou: true } },
+        notice: { voice: { EEW: "", EEWUpdate: "", EEWCancel: "" } },
+      });
+
+      const now = new Date();
+      const arrival = new Date(now.getTime() + 20000);
+      // P2P 先着（神奈川県東部は含まれない）
+      procEew.DetectEEW(4, {
+        cancelled: false,
+        test: false,
+        issue: { eventId: "202612190007", serial: "1", time: now.toISOString() },
+        earthquake: {
+          originTime: new Date(now.getTime() - 5000).toISOString(),
+          hypocenter: { name: "千葉県北西部", latitude: 35.6, longitude: 140.1, depth: 70, magnitude: 5.5 },
+        },
+        areas: [
+          { name: "東京都２３区", kindCode: 10, scaleFrom: 45, scaleTo: 50, arrivalTime: now.toISOString() },
+        ],
+      });
+
+      // NaknQAPI 後着（同一 serial で神奈川県東部の userIntensity / arrivalTime を含む）
+      procEew.DetectEEW(5, {
+        eventId: "202612190007",
+        serial: 1,
+        reportedAt: now.toISOString(),
+        originTime: new Date(now.getTime() - 5000).toISOString(),
+        isWarning: true,
+        isFinal: false,
+        isAssumption: false,
+        magnitude: 5.5,
+        maxIntensity: "5+",
+        hypocenter: { name: "千葉県北西部", latitude: 35.6, longitude: 140.1, depthKm: 70 },
+        areas: [
+          { name: "神奈川県東部", intensityTo: "4", intensityFrom: "4", arrivalTime: arrival.toISOString(), arrived: false },
+        ],
+      });
+
+      const stored = procEew.EEW_Storage.find((e) => e.EventID === 202612190007);
+      assert.ok(stored);
+      assert.equal(stored.data[0].userIntensity, "4");
+      assert.equal(stored.data[0].arrivalTime.getTime(), arrival.getTime());
+    });
   });
 });

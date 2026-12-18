@@ -241,6 +241,9 @@ export function DetectEEW(type, json) {
         region_name: region_nameTmp,
         origin_time: origin_timeTmp,
         isPlum: conditionTmp,
+        userIntensity: null,
+        arrivalTime: null,
+        intensityAreas: null,
         warnZones: EBIData,
         source: "P2P_EEW",
       };

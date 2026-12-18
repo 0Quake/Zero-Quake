@@ -530,7 +530,11 @@ function eqInfoDraw(data, source) {
       var bM = toMNum(b.M);
       return (aM < bM ? 1 : -1) | 0;
     }
-    else if (sort_key == "i") return (NormalizeShindo(a.maxI, 5) < NormalizeShindo(b.maxI, 5) ? 1 : -1) | 0;
+    else if (sort_key == "i") {
+      var aI = source == "usgs" ? (Number(a.maxI) || 0) : NormalizeShindo(a.maxI, 5);
+      var bI = source == "usgs" ? (Number(b.maxI) || 0) : NormalizeShindo(b.maxI, 5);
+      return (aI < bI ? 1 : -1) | 0;
+    }
     else return 0;
   });
 
@@ -713,7 +717,7 @@ function eqCountDraw(data) {
 var EQDetectItem = [];
 var EQDetectTemplate = document.getElementById("EQDetectTemplate");
 function EQDetectUpdate(data) {
-  if (!map.loaded()) return;
+  if (!map?.loaded()) return;
   var EQD_Item = EQDetectItem.find(function (elm) {
     return elm.id == data.id;
   });
@@ -2250,7 +2254,7 @@ function tsunamiDataUpdate(data) {
               var HighTideDateTime = "";
               var omaxHeight = "";
 
-              if (elm2.Conditions) condition = elm2.Conditions;
+              if (elm2.Condition && elm2.Condition !== "第１波の到達を確認" && elm2.Condition !== "津波到達中と推測") condition = elm2.Condition;
 
               if (elm2.HighTideDateTime) {
                 HighTideDateTime = `満潮：${NormalizeDate(6, elm2.HighTideDateTime)}`;

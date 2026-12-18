@@ -110,4 +110,9 @@ describe("mainWindow.js - Magnitude handling and sorting tests", () => {
     runCompare({ Name: "千葉県南部", IntTo: "0", IntFrom: "0", Alert: false });
     assert.equal(JMAEstShindoData["千葉県南部"].IntTo, "0");
   });
+
+  it("EQDetectUpdate guards against uninitialized map and USGS intensity sort handles MMI >= 10", () => {
+    assert.ok(source.includes("if (!map?.loaded()) return;"));
+    assert.ok(source.includes('source == "usgs" ? (Number(a.maxI) || 0) : NormalizeShindo(a.maxI, 5)'));
+  });
 });

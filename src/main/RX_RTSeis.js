@@ -557,6 +557,9 @@ export function Req_kmoni() {//済
 
 var Msil_Timer;
 var Msil_LastRecv = 0;
+export function resetMsilLastRecv() {
+  Msil_LastRecv = 0;
+}
 
 //海しるへのHTTPリクエスト処理
 export function Req_SNet() {
@@ -767,7 +770,7 @@ export async function SetKmoniOffset(func) {
           return r.json();
         }).then((json) => {
           var resTime = new Date(json.latest_time);
-          if (Number(resTimeTmp) !== Number(resTime)) calculatedOffset = new Date() - resTime - (new Date() - reqTime) / 2;
+          if (resTimeTmp !== undefined && Number(resTimeTmp) !== Number(resTime)) calculatedOffset = new Date() - resTime - (new Date() - reqTime) / 2;
           resTimeTmp = resTime;
         }).catch((err) => {
           GeneralError_handler(err)

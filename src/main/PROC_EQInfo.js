@@ -132,7 +132,7 @@ export function MargeEQInfo(dataList, count) {
         });
 
         //同イベント2報以降だがEEW以外の情報は初の場合音声通知する。そうでなければ残ってるフラグをfalseにもどす。
-        EQElm.audioNotification = (EQElm.category == "EEW" && EQInfo_Item.category != "EEW")
+        EQElm.audioNotification = (EQElm.category == "EEW" && EQInfo_Item.category != "EEW" && !EQInfo_Item.cancel)
 
         //キーごとにマージ
         //EQInfo_Itemは有効な電文から再集約された最新状態のため、各プロパティを同期

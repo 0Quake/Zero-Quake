@@ -59,7 +59,8 @@ import {
   SnetPointsDataTmp,
   SeisjsWS,
   Req_Seisjs_sta,
-  TREMRTS_Replay
+  TREMRTS_Replay,
+  resetMsilLastRecv
 } from "./main/RX_RTSeis.js";
 import {
   Req_JMAXMLList,
@@ -269,6 +270,7 @@ function replay(ReplayDate) {
       Replay = 0;
     }
     state.Replay = Replay;
+    resetMsilLastRecv();
     clearEEWActive();
     if (worker) worker.postMessage({ action: "Replay", data: Replay });
     messageToMainWindow({ action: "Replay", data: Replay });
