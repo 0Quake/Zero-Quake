@@ -493,6 +493,8 @@
 
                     <hr>
 
+
+
                     <h2 id="ご注意">ご注意</h2>
                     <ul>
                         <li>地震に関する正確な知識に基づき、正しくお使いください。</li>
@@ -511,7 +513,7 @@
                                 <summary>出典・情報源</summary>
                                 <ul>
                                     <li>Axis (By:Prioris)（無料登録必須）</li>
-                                    <li>Wolfx (By: Wolfx Project)</li>
+                                    <li>Wolfx Open API</li>
                                     <li>ProjectBS (By: CrossRoad)</li>
                                     <li>P2P 地震情報 API (By: P2P地震情報)（警報のみ）</li>
                                 </ul>
@@ -530,6 +532,7 @@
                                     <li>出典：<a href="https://www.jma.go.jp/bosai/map.html?contents=earthquake_map">気象庁ホームページ</a>（※の項目のみ）</li>
                                     <li>nTool Earthquake API</li>
                                     <li>Axis(By:Prioris)（無料登録必須）</li>
+                                    <li>Wolfx Open API</li>
                                 </ul>
                             </details>
                         </li>
@@ -541,8 +544,10 @@
                             <details>
                                 <summary>出典・情報源</summary>
                                 <ul>
-                                    <li>出典：<a href="https://xml.kishou.go.jp/xmlpull.html">気象庁防災情報 XML</a></li>
+                                    <li>出典：<a href="https://xml.kishou.go.jp/xmlpull.html">気象庁防災情報 XML</a>（※の項目除く）</li>
                                     <li>出典：<a href="https://www.jma.go.jp/bosai/map.html#contents=pacifictsunami">気象庁ホームページ</a>（※の項目のみ）</li>
+                                    <li>nTool Earthquake API（※の項目除く）</li>
+                                    <li>Wolfx Open API（※の項目除く）</li>
                                     <li>P2P 地震情報 API（☆の項目のみ）</li>
                                 </ul>
                             </details>
@@ -615,6 +620,7 @@
                         <li>海底地形 出典：GEBCO</li>
                         <li><a href="https://www.openstreetmap.org/copyright/">© OpenStreetMap contributors</a></li>
                         <li>最適化ベクトルタイル, 地理院タイル <a href="https://maps.gsi.go.jp/development/ichiran.html">© 国土地理院</a></li>
+                        <li>重ねるハザードマップ（津波浸水想定・土砂災害警戒区域） <a href="https://disaportal.gsi.go.jp/">© 国土交通省</a></li>
                     </ul>
                     <p>※加工（単純化処理）して使用</p>
                     <h3 id="フォント">フォント</h3>
@@ -649,10 +655,12 @@
                         </li>
                     </ul>
                     <h2 id="ossライセンス">OSSライセンス</h2>
-                    <p>ソースコードは <a href="LICENSE.md" target="_blank">GNU General Public License v2.0</a> の下で公開されています。<br>
-                        名称・ロゴはGPL-2.0 の対象外であり、知的財産権で保護されています。派生著作物を制作する際は、<a href="BRANDING.md" target="_blank">ブランド規約</a>を遵守してください。<br>
-                        <a href="THIRD-PARTY-LICENSES.txt" target="_blank">サードパーティプログラムのライセンス</a>
+                    <p>ソースコードは <a href="./LICENSE.html">GNU General Public License v2.0</a> の下で公開されています。<br>
+                        名称・ロゴはGPL-2.0 の対象外であり、知的財産権で保護されています。派生著作物を制作する際は、<a href="BRANDING.html">ブランド規約</a>を遵守してください。<br>
+                        <a href="./THIRD-PARTY-LICENSES.txt">サードパーティプログラムのライセンス</a>
                     </p>
+
+
 
 
 
@@ -1326,12 +1334,14 @@
                     <h3><span>情報源ごとの設定</span>Wolfx</h3>
                     <div class="infoType">取得する情報：
                         <div class="tip">緊急地震速報</div>
+                        <div class="tip">地震情報</div>
+                        <div class="tip">津波情報</div>
                         <div class="tip">リアルタイム揺れ情報</div>
                     </div>
                     <h4>全般（SeisJSを除く）</h4>
                     <section>
                         <label><input type="checkbox" id="Wolfx_GetData">データを取得</label>
-                        <span class="smalltext">WebSocketで随時 緊急地震速報を受け取ります。</span>
+                        <span class="smalltext">WebSocketで随時 緊急地震速報・地震情報・津波情報を受け取ります。</span>
                     </section>
 
                     <h4>SeisJS（コミュニティ地震観測網）</h4>

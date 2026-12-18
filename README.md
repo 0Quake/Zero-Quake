@@ -22,7 +22,7 @@
   <summary>出典・情報源</summary>
   <ul>
     <li>Axis (By:Prioris)（無料登録必須）</li>
-    <li>Wolfx (By: Wolfx Project)</li>
+    <li>Wolfx Open API</li>
     <li>ProjectBS (By: CrossRoad)</li>
     <li>P2P 地震情報 API (By: P2P地震情報)（警報のみ）</li>
   </ul>
@@ -41,6 +41,7 @@
     <li>出典：<a href="https://www.jma.go.jp/bosai/map.html?contents=earthquake_map">気象庁ホームページ</a>（※の項目のみ）</li>
     <li>nTool Earthquake API</li>
     <li>Axis(By:Prioris)（無料登録必須）</li>
+    <li>Wolfx Open API</li>
   </ul>
   </details>
 
@@ -52,8 +53,10 @@
   <details>
   <summary>出典・情報源</summary>
   <ul>
-    <li>出典：<a href="https://xml.kishou.go.jp/xmlpull.html">気象庁防災情報 XML</a></li>
+    <li>出典：<a href="https://xml.kishou.go.jp/xmlpull.html">気象庁防災情報 XML</a>（※の項目除く）</li>
     <li>出典：<a href="https://www.jma.go.jp/bosai/map.html#contents=pacifictsunami">気象庁ホームページ</a>（※の項目のみ）</li>
+    <li>nTool Earthquake API（※の項目除く）</li>
+    <li>Wolfx Open API（※の項目除く）</li>
     <li>P2P 地震情報 API（☆の項目のみ）</li>
   </ul>
   </details>
@@ -121,7 +124,8 @@
   2. 気象庁「[震度データベース検索](https://www.data.jma.go.jp/eqdb/data/shindo/)」(地図部分を編集して使用)
 - 海底地形 出典：GEBCO
 - [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright/)
-- 最適化ベクトルタイル, 地理院タイル [© 国土地理院](https://maps.gsi.go.jp/development/ichiran.html)  
+- 最適化ベクトルタイル, 地理院タイル [© 国土地理院](https://maps.gsi.go.jp/development/ichiran.html)
+- 重ねるハザードマップ（津波浸水想定・土砂災害警戒区域） [© 国土交通省](https://disaportal.gsi.go.jp/)
 
 ※加工（単純化処理）して使用
 
