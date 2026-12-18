@@ -290,3 +290,43 @@ it("handles XML with missing header/intensity elements without throwing unhandle
   assert.equal(context.pendingEQInfo.length, 1);
 });
 
+it("normalizes string or non-standard comments and avoids rendering 'undefined' lines", () => {
+  const { context, element } = renderer();
+  context.mapReady = true;
+  context.config.color = { Tsunami: {} };
+
+  // 1. 通常の震源・震度情報
+  context.ConvertEQInfo({
+    category: "震源・震度情報",
+    status: "通常",
+    reportTime: "2026-12-18T21:58:00+09:00",
+    comment: {
+      ForecastComment: "この地震による津波の心配はありません。",
+      VarComment: "",
+      FreeFormComment: "",
+    },
+  });
+  assert.equal(element("data_comment").innerHTML, "この地震による津波の心配はありません。<br><br>");
+
+  // 2. 推計震度分布などから文字列コメントが後から届いた場合でも undefined にならない
+  context.ConvertEQInfo({
+    category: "推計震度分布",
+    status: "通常",
+    reportTime: "2026-12-18T22:00:00+09:00",
+    comment: "この地震による津波の心配はありません。",
+    cancel: null,
+  });
+  assert.equal(element("data_comment").innerHTML, "この地震による津波の心配はありません。<br><br>");
+  assert.equal(element("TsunamiShortMsg").innerText, "津波の心配 なし");
+
+  // 3. 空文字や不正なオブジェクトのコメントでは既存の有効な付加文を上書きしない
+  context.ConvertEQInfo({
+    category: "推計震度分布",
+    status: "通常",
+    reportTime: "2026-12-18T22:01:00+09:00",
+    comment: { unknownKey: "foo" },
+    cancel: null,
+  });
+  assert.equal(element("data_comment").innerHTML, "この地震による津波の心配はありません。<br><br>");
+});
+

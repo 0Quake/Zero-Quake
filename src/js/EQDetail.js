@@ -2102,6 +2102,7 @@ function ConvertEQInfo(data) {
     pendingEQInfo.push(data);
     return;
   }
+  data.comment = normalizeComment(data.comment);
   var sameData = EQInfoData.find(function (elm) {
     if (elm.category !== data.category) return false;
     if (Number(new Date(elm.reportTime)) !== Number(new Date(data.reportTime))) return false;
@@ -2120,12 +2121,7 @@ function ConvertEQInfo(data) {
       if (key === "mag" && (val === "Ｍ不明" || val === "NaN" || Number.isNaN(val))) return;
       sameData[key] = val;
     });
-    var hasValidComment = (
-      Boolean2(data.comment?.ForecastComment) ||
-      Boolean2(data.comment?.VarComment) ||
-      Boolean2(data.comment?.FreeFormComment)
-    );
-    if (hasValidComment) sameData.comment = data.comment;
+    if (data.comment) sameData.comment = data.comment;
     if (Boolean2(data.IntData)) sameData.IntData = data.IntData;
     if (Boolean2(data.LngIntData)) sameData.LngIntData = data.LngIntData;
     if (data.cancel !== undefined && data.cancel !== null) sameData.cancel = data.cancel;
@@ -2189,9 +2185,7 @@ function ConvertEQInfo(data) {
         EQInfoTmp[key] = val;
       });
 
-      if (elm.comment !== undefined) {
-        EQInfoTmp.comment = elm.comment;
-      }
+      if (elm.comment) EQInfoTmp.comment = elm.comment;
 
       if (elm.LngIntData !== undefined) EQInfoTmp.LngIntData = elm.LngIntData;
     }
@@ -2364,6 +2358,22 @@ function ConvertEQInfo(data) {
   mapZoomReset();
 
   document.getElementById("splash").style.display = "none";
+}
+
+function normalizeComment(comment) {
+  if (!comment) return null;
+  if (typeof comment === "string") {
+    return comment.trim() ? { ForecastComment: comment, VarComment: "", FreeFormComment: "" } : null;
+  }
+  if (typeof comment !== "object") return null;
+  var normalized = {
+    ForecastComment: comment.ForecastComment ?? "",
+    VarComment: comment.VarComment ?? "",
+    FreeFormComment: comment.FreeFormComment ?? "",
+  };
+  return (Boolean2(normalized.ForecastComment) || Boolean2(normalized.VarComment) || Boolean2(normalized.FreeFormComment))
+    ? normalized
+    : null;
 }
 
 //↓震度情報タブUI↓
