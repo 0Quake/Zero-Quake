@@ -1,7 +1,7 @@
 import { DetectEEW } from "./PROC_EEW.js";
 import { ParseJSON, newDate2, NormalizeShindo, nullHandler } from "./constants.js";
 import { UpdateEQInfo_Tmp } from "./RX_JMAXML.js";
-import { Req_NaknQAPI_Rep } from "./RX_OtherAPIs.js";
+import { Req_NaknQAPI_Rep, Process_Wolfx_Tsunami, Process_Wolfx_SpecialEQ, Req_Wolfx_EQDetail } from "./RX_OtherAPIs.js";
 import { ConvertTsunamiInfo } from "./PROC_Tsunami.js";
 import { MargeEQInfo } from "./PROC_EQInfo.js";
 
@@ -239,42 +239,46 @@ function Connect_ProjectBS() {
 
 //Wolfx WebSocket接続・受信処理
 export var WolfxConnection = null;
-var Wolfx_Timer;
-var Wolfx_ReconnectTimer;
-var Wolfx_ConnectedDate = new Date();
+export var WolfxSpecialEQConnection = null;
+var Wolfx_EQInfoTimer;
 export function WolfxWS() {
   if (!config.Source.wolfx.GetData) return;
   Connect_WolfxWS();
+  Connect_WolfxSpecialEQWS();
 }
-function TryConnect_WolfxWS() {
-  var timeoutTmp = Math.max(30000 - (new Date() - Wolfx_ConnectedDate), 100);
-  if (Wolfx_ReconnectTimer) clearTimeout(Wolfx_ReconnectTimer);
-  Wolfx_ReconnectTimer = setTimeout(Connect_WolfxWS, timeoutTmp);
+function Trigger_WolfxEQInfo() {
+  UpdateEQInfo_Tmp();
+  if (Wolfx_EQInfoTimer) clearTimeout(Wolfx_EQInfoTimer);
+  Wolfx_EQInfoTimer = setTimeout(UpdateEQInfo_Tmp, 10000);
 }
-function Connect_WolfxWS() {
+function createWolfxSocket(url, state, onOpen, onMessage, updateStatus) {
   if (!config.Source.wolfx.GetData) return;
+  var scheduleReconnect = function () {
+    var timeoutTmp = Math.max(30000 - (new Date() - state.connectedDate), 100);
+    if (state.reconnectTimer) clearTimeout(state.reconnectTimer);
+    state.reconnectTimer = setTimeout(function () {
+      createWolfxSocket(url, state, onOpen, onMessage, updateStatus);
+    }, timeoutTmp);
+  };
   try {
-    if (Wolfx_Timer) {
-      clearInterval(Wolfx_Timer);
-      Wolfx_Timer = null;
+    if (state.pingTimer) {
+      clearInterval(state.pingTimer);
+      state.pingTimer = null;
     }
-    if (WolfxConnection) {
-      WolfxConnection.onclose = null;
-      WolfxConnection.close();
+    if (state.ws) {
+      state.ws.onclose = null;
+      state.ws.close();
     }
-    const ws = new WebSocket("wss://ws-api.wolfx.jp/all_eew");
-    ws.sendUTF = ws.send.bind(ws);
-    WolfxConnection = ws;
-    Wolfx_ConnectedDate = new Date();
+    const ws = new WebSocket(url);
+    state.ws = ws;
+    state.setConn(ws);
+    state.connectedDate = new Date();
 
     ws.onopen = function () {
-      ws.send("query_jmaeew");
-      UpdateStatus("wolfx", "success");
-      if (Wolfx_Timer) {
-        clearInterval(Wolfx_Timer);
-        Wolfx_Timer = null;
-      }
-      Wolfx_Timer = setInterval(function () {
+      onOpen(ws);
+      if (updateStatus) UpdateStatus("wolfx", "success");
+      if (state.pingTimer) clearInterval(state.pingTimer);
+      state.pingTimer = setInterval(function () {
         if (ws.readyState === WebSocket.OPEN) ws.send("ping");
       }, 60000);
     };
@@ -282,31 +286,72 @@ function Connect_WolfxWS() {
       UpdateStatus("wolfx", "Error");
     };
     ws.onclose = function () {
-      UpdateStatus("wolfx", "Disconnect");
-      TryConnect_WolfxWS();
-      clearInterval(Wolfx_Timer);
+      if (updateStatus) UpdateStatus("wolfx", "Disconnect");
+      scheduleReconnect();
+      clearInterval(state.pingTimer);
     };
     ws.onmessage = function (event) {
       if (Replay !== 0) return;
-      UpdateStatus("wolfx", "success");
+      if (updateStatus) UpdateStatus("wolfx", "success");
       try {
         var json = ParseJSON(event.data);
         if (!json) return;
         if (json.type == "heartbeat") {
           ws.send("ping");
-        } else if (json.type == "jma_eew") {
-          DetectEEW(2, json);
-        } else if (json.type == "jma_eqlist") {
-          UpdateEQInfo_Tmp();
+        } else {
+          onMessage(json);
         }
       } catch {
-        UpdateStatus("wolfx", "Error");
+        if (updateStatus) UpdateStatus("wolfx", "Error");
       }
     };
   } catch {
-    UpdateStatus("wolfx", "Error");
-    TryConnect_WolfxWS();
+    if (updateStatus) UpdateStatus("wolfx", "Error");
+    scheduleReconnect();
   }
+}
+
+var Wolfx_State = { ws: null, pingTimer: null, reconnectTimer: null, connectedDate: new Date(), setConn: (ws) => { WolfxConnection = ws; } };
+function Connect_WolfxWS() {
+  createWolfxSocket(
+    "wss://ws-api.wolfx.jp/all_eew",
+    Wolfx_State,
+    function (ws) {
+      ws.sendUTF = ws.send.bind(ws);
+      ws.send("query_jmaeew");
+      ws.send("query_jmatsunami");
+    },
+    function (json) {
+      if (json.type == "jma_eew") {
+        DetectEEW(2, json);
+      } else if (json.type == "jma_eqlist") {
+        Trigger_WolfxEQInfo();
+        Req_Wolfx_EQDetail();
+      } else if (json.type == "jma_tsunami") {
+        Process_Wolfx_Tsunami(json);
+        Trigger_WolfxEQInfo();
+      }
+    },
+    true
+  );
+}
+
+var WolfxSpecialEQ_State = { ws: null, pingTimer: null, reconnectTimer: null, connectedDate: new Date(), setConn: (ws) => { WolfxSpecialEQConnection = ws; } };
+function Connect_WolfxSpecialEQWS() {
+  createWolfxSocket(
+    "wss://ws-api.wolfx.jp/jma_special_eq",
+    WolfxSpecialEQ_State,
+    function (ws) {
+      ws.send("query_jmaspecialeq");
+    },
+    function (json) {
+      if (json.type == "jma_special_eq") {
+        Process_Wolfx_SpecialEQ(json);
+        Trigger_WolfxEQInfo();
+      }
+    },
+    false
+  );
 }
 
 //Seisjs WebSocket接続・受信処理

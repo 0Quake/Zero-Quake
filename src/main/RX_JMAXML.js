@@ -484,94 +484,7 @@ export function Req_JMAXML(url, count) {
           if (Text2Elm) data.Text2 = Text2Elm.textContent || "";
         }
 
-        // 取消電文を受信した場合、同EventID（または直前の同種電文）の過去報を取り消し状態にする
-        // 南海トラフ解説・臨時情報のキャンセルは、Serialが自分より若い（または同一）ものだけ遡る
-        if (isCancel) {
-          NankaiTroughInfoAll.forEach(function (prev) {
-            if (prev.title == data.title && (!data.eventId || !prev.eventId || prev.eventId == data.eventId)) {
-              if (data.Serial != null && prev.Serial != null) {
-                if (prev.Serial <= data.Serial) {
-                  prev.is_cancel = true;
-                }
-              } else if (new Date(prev.reportDate) <= new Date(data.reportDate)) {
-                prev.is_cancel = true;
-              }
-            }
-          });
-        }
-
-        NankaiTroughInfoAll.push(data);
-        // 全体の取消状態を再評価（取消が先着し、旧報が後着した場合にも対応）
-        NankaiTroughInfoAll.forEach(function (elm1) {
-          if (elm1.is_cancel || elm1.reportKind == "取消") {
-            NankaiTroughInfoAll.forEach(function (elm2) {
-              if (elm2.title == elm1.title && (!elm1.eventId || !elm2.eventId || elm1.eventId == elm2.eventId)) {
-                if (elm1.Serial != null && elm2.Serial != null) {
-                  if (elm2.Serial <= elm1.Serial) elm2.is_cancel = true;
-                }
-              }
-            });
-          }
-        });
-        NankaiTroughInfoAll = NankaiTroughInfoAll
-          .sort(function (a, b) {
-            var diff = Number(new Date(b.reportDate)) - Number(new Date(a.reportDate));
-            return diff !== 0 ? diff : (Number(new Date(b.ControlDateTime || 0)) - Number(new Date(a.ControlDateTime || 0)));
-          });
-
-        var teirei;
-        var latestRinji = NankaiTroughInfoAll.find(function (elm) {
-          if (!elm.title.startsWith("南海トラフ地震臨時情報")) return false;
-          if (elm.is_cancel && elm.reportKind != "取消") return false;
-          return true;
-        });
-
-        var rinji = null;
-        if (latestRinji) {
-          var offset = Number(new Date() - new Date(latestRinji.reportDate)) / OneDayInMS;
-          if (latestRinji.reportKind == "取消") {
-            if (offset <= 7) rinji = latestRinji;
-          } else {
-            var isValid = (
-              (latestRinji.kind == "巨大地震警戒" && offset <= 14) ||
-              (latestRinji.kind == "巨大地震注意" && offset <= 7) ||
-              (latestRinji.kind == "調査中" && offset <= 7) ||
-              (latestRinji.kind == "調査終了" && offset <= 7) ||
-              ((latestRinji.kind == "臨時" || latestRinji.kind == "南海トラフ地震臨時情報") && offset <= 7)
-            );
-            if (isValid) rinji = latestRinji;
-          }
-        }
-        if (rinji && rinji.reportKind != "取消") {
-          teirei = NankaiTroughInfoAll.find(function (elm) {
-            return (
-              elm.title.startsWith("南海トラフ地震関連解説情報") &&
-              !elm.is_cancel &&
-              new Date(rinji.reportDate) <= new Date(elm.reportDate)
-            );
-          });
-        } else {
-          teirei = NankaiTroughInfoAll.find(function (elm) {
-            return elm.title.startsWith("南海トラフ地震関連解説情報") && !elm.is_cancel;
-          });
-        }
-
-        NankaiTroughInfo = { rinji: rinji, teirei: teirei };
-
-        messageToMainWindow({
-          action: "NankaiTroughInfo",
-          data: NankaiTroughInfo,
-        });
-
-        if (NankaiWindow.window) {
-          var data = NankaiWindow.type == "rinji" ? NankaiTroughInfo.rinji : NankaiTroughInfo.teirei;
-          if (data) {
-            NankaiWindow.window.webContents.send("message2", {
-              action: "NankaiTroughInfo",
-              data: data,
-            });
-          }
-        }
+        Process_NankaiTrough(data);
       } else if (
         title == "津波情報a" ||
         title == "津波警報・注意報・予報a" ||
@@ -1005,5 +918,105 @@ export var NankaiTroughInfo = { rinji: null, teirei: null };
 export var NankaiTroughInfoAll = [];
 export var HokkaidoSanrikuInfoAll = [];
 export var KatsudoJokyoInfoAll = [];
+
+export function Process_NankaiTrough(data) {
+  if (!data || !data.title || !data.reportDate) return;
+  var isDuplicate = NankaiTroughInfoAll.some(function (el) {
+    if (el.title !== data.title) return false;
+    if (Number(new Date(el.reportDate)) !== Number(new Date(data.reportDate))) return false;
+    if (el.ControlDateTime && data.ControlDateTime) {
+      return Number(new Date(el.ControlDateTime)) === Number(new Date(data.ControlDateTime));
+    }
+    return !el.ControlDateTime && !data.ControlDateTime;
+  });
+  if (isDuplicate) return;
+
+  var isCancel = Boolean(data.is_cancel || data.reportKind == "取消");
+  if (isCancel) {
+    NankaiTroughInfoAll.forEach(function (prev) {
+      if (prev.title == data.title && (!data.eventId || !prev.eventId || prev.eventId == data.eventId)) {
+        if (data.Serial != null && prev.Serial != null) {
+          if (prev.Serial <= data.Serial) {
+            prev.is_cancel = true;
+          }
+        } else if (new Date(prev.reportDate) <= new Date(data.reportDate)) {
+          prev.is_cancel = true;
+        }
+      }
+    });
+  }
+
+  NankaiTroughInfoAll.push(data);
+  NankaiTroughInfoAll.forEach(function (elm1) {
+    if (elm1.is_cancel || elm1.reportKind == "取消") {
+      NankaiTroughInfoAll.forEach(function (elm2) {
+        if (elm2.title == elm1.title && (!elm1.eventId || !elm2.eventId || elm1.eventId == elm2.eventId)) {
+          if (elm1.Serial != null && elm2.Serial != null) {
+            if (elm2.Serial <= elm1.Serial) elm2.is_cancel = true;
+          }
+        }
+      });
+    }
+  });
+  NankaiTroughInfoAll = NankaiTroughInfoAll
+    .sort(function (a, b) {
+      var diff = Number(new Date(b.reportDate)) - Number(new Date(a.reportDate));
+      return diff !== 0 ? diff : (Number(new Date(b.ControlDateTime || 0)) - Number(new Date(a.ControlDateTime || 0)));
+    });
+
+  var teirei;
+  var latestRinji = NankaiTroughInfoAll.find(function (elm) {
+    if (!elm.title.startsWith("南海トラフ地震臨時情報")) return false;
+    if (elm.is_cancel && elm.reportKind != "取消") return false;
+    return true;
+  });
+
+  var rinji = null;
+  if (latestRinji) {
+    var offset = Number(new Date() - new Date(latestRinji.reportDate)) / OneDayInMS;
+    if (latestRinji.reportKind == "取消") {
+      if (offset <= 7) rinji = latestRinji;
+    } else {
+      var isValid = (
+        (latestRinji.kind == "巨大地震警戒" && offset <= 14) ||
+        (latestRinji.kind == "巨大地震注意" && offset <= 7) ||
+        (latestRinji.kind == "調査中" && offset <= 7) ||
+        (latestRinji.kind == "調査終了" && offset <= 7) ||
+        ((latestRinji.kind == "臨時" || latestRinji.kind == "南海トラフ地震臨時情報") && offset <= 7)
+      );
+      if (isValid) rinji = latestRinji;
+    }
+  }
+  if (rinji && rinji.reportKind != "取消") {
+    teirei = NankaiTroughInfoAll.find(function (elm) {
+      return (
+        elm.title.startsWith("南海トラフ地震関連解説情報") &&
+        !elm.is_cancel &&
+        new Date(rinji.reportDate) <= new Date(elm.reportDate)
+      );
+    });
+  } else {
+    teirei = NankaiTroughInfoAll.find(function (elm) {
+      return elm.title.startsWith("南海トラフ地震関連解説情報") && !elm.is_cancel;
+    });
+  }
+
+  NankaiTroughInfo = { rinji: rinji, teirei: teirei };
+
+  messageToMainWindow({
+    action: "NankaiTroughInfo",
+    data: NankaiTroughInfo,
+  });
+
+  if (NankaiWindow.window) {
+    var winData = NankaiWindow.type == "rinji" ? NankaiTroughInfo.rinji : NankaiTroughInfo.teirei;
+    if (winData) {
+      NankaiWindow.window.webContents.send("message2", {
+        action: "NankaiTroughInfo",
+        data: winData,
+      });
+    }
+  }
+}
 
 //USGS 取得・フォーマット変更→MargeEQInfo

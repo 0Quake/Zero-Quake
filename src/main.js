@@ -80,6 +80,7 @@ import {
   WolfxWS,
   NaknQAPIWS,
   WolfxConnection,
+  WolfxSpecialEQConnection,
   ProjectBS_Connection,
 } from "./main/RX_EEW.js";
 
@@ -564,7 +565,11 @@ electron.app.on("ready", () => {
   electron.powerMonitor.on("resume", () => {
     UpdateEQInfo_Loop();
     RegularExecution();
-    if (WolfxConnection?.readyState === WebSocket.OPEN) WolfxConnection.send("query_jmaeew");
+    if (WolfxConnection?.readyState === WebSocket.OPEN) {
+      WolfxConnection.send("query_jmaeew");
+      WolfxConnection.send("query_jmatsunami");
+    }
+    if (WolfxSpecialEQConnection?.readyState === WebSocket.OPEN) WolfxSpecialEQConnection.send("query_jmaspecialeq");
     if (ProjectBS_Connection?.readyState === WebSocket.OPEN) ProjectBS_Connection.send("queryjson");
   });
 });
@@ -673,7 +678,11 @@ ipcMain.on("message", (_event, response) => {
       if (response.internetConnection) {
         UpdateEQInfo_Loop();
         RegularExecution();
-        if (WolfxConnection?.readyState === WebSocket.OPEN) WolfxConnection.send("query_jmaeew");
+        if (WolfxConnection?.readyState === WebSocket.OPEN) {
+          WolfxConnection.send("query_jmaeew");
+          WolfxConnection.send("query_jmatsunami");
+        }
+        if (WolfxSpecialEQConnection?.readyState === WebSocket.OPEN) WolfxSpecialEQConnection.send("query_jmaspecialeq");
         if (ProjectBS_Connection?.readyState === WebSocket.OPEN) ProjectBS_Connection.send("queryjson");
         Req_TremRts_sta();
         Req_Seisjs_sta();

@@ -15,10 +15,8 @@ function mergeStation(target, source) {
   Object.keys(source).forEach(function (key) {
     if (Boolean2(source[key])) target[key] = source[key];
   });
-  var cond = source.firstHeightCondition || source.Condition;
-  if (cond === "第１波の到達を確認" || cond === "津波到達中と推測") {
+  if (source.Condition === "第１波の到達を確認" || source.Condition === "津波到達中と推測") {
     target.ArrivalTime = null;
-    target.ArrivedTime = null;
   }
   if (source.firstHeight_obs && typeof source.firstHeight_obs === "object") {
     target.ArrivedTime = source.firstHeight_obs.arrivedTime || null;
@@ -59,7 +57,9 @@ function mergeArea(target, source) {
         return s && ((sta.code != null && s.code === sta.code) || (sta.name != null && s.name === sta.name));
       });
       if (!existing) {
-        target.stations.push({ ...sta });
+        const newSt = {};
+        mergeStation(newSt, sta);
+        target.stations.push(newSt);
       } else {
         mergeStation(existing, sta);
       }
@@ -92,7 +92,7 @@ export function ConvertTsunamiInfo(data) {
       });//同一報なのでcancelledなどのBool値も「Falsyでない場合のみ上書きする方法」でマージ
 
       if (data.issue.EventID) SameData.issue.EventID = data.issue.EventID;
-      if (data.issue.EarthQuake) SameData.issue.EarthQuake = data.issue.EarthQuake;
+      if (Array.isArray(data.issue.EarthQuake) && data.issue.EarthQuake.length > 0) SameData.issue.EarthQuake = data.issue.EarthQuake;
 
       if (Array.isArray(data.areas) && data.areas.length > 0) {
         data.areas.forEach(function (elm) {
@@ -229,7 +229,7 @@ export function ConvertTsunamiInfo(data) {
 
       if (elm0.issue?.time) Tsunami_data_Marged.issue.time = elm0.issue.time;
       if (elm0.issue?.EventID) Tsunami_data_Marged.issue.EventID = elm0.issue.EventID;
-      if (elm0.issue?.EarthQuake) Tsunami_data_Marged.issue.EarthQuake = elm0.issue.EarthQuake;
+      if (Array.isArray(elm0.issue?.EarthQuake) && elm0.issue.EarthQuake.length > 0) Tsunami_data_Marged.issue.EarthQuake = elm0.issue.EarthQuake;
 
       if (Array.isArray(elm0.areas)) {
         elm0.areas.forEach(function (elm) {
@@ -244,7 +244,13 @@ export function ConvertTsunamiInfo(data) {
           } else {
             Tsunami_data_Marged.areas.push({
               ...elm,
-              stations: Array.isArray(elm.stations) ? elm.stations.map(s => ({ ...s })) : []
+              stations: Array.isArray(elm.stations)
+                ? elm.stations.map(function (s) {
+                    const newSt = {};
+                    mergeStation(newSt, s);
+                    return newSt;
+                  })
+                : []
             });
           }
         });
