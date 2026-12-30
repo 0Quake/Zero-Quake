@@ -70,7 +70,7 @@
   "dependencies": {
     "@turf/turf": "^7.5.1",
     "electron-store": "^12.0.0",
-    "eventsource": "^5.1.7",
+    "eventsource": "^5.1.8",
     "jsdom": "^31.3.0",
     "maplibre-gl": "^6.22.0",
     "pmtiles": "^4.5.0"
